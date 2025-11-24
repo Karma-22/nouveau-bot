@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Big Prono - Simulateur Cote 1000</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* CHARTE GRAPHIQUE BIG PRONO (EMERALD & DARK) */
+        :root {
+            --bg-dark: #020617;      
+            --bg-card: #0f172a;      
+            --border: #1e293b;       
+            
+            --brand: #10b981;        /* Emerald 500 */
+            --brand-glow: rgba(16, 185, 129, 0.4);
+            --brand-dim: rgba(16, 185, 129, 0.1);
+            
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;   
+            
+            --loss: #ef4444;         
+        }
+
+        * { box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+        
+        body {
+            margin: 0; background-color: var(--bg-dark); color: var(--text-main);
+            height: 100vh; display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+            background-image: radial-gradient(circle at top center, #112520 0%, #020617 70%);
+        }
+
+        .app-shell {
+            width: 100%; max-width: 420px; height: 100%; max-height: 850px;
+            background: var(--bg-dark); display: flex; flex-direction: column;
+            position: relative; overflow-y: auto;
+        }
+
+        @media (min-width: 600px) {
+            .app-shell {
+                height: 90vh; border-radius: 24px; border: 1px solid var(--border);
+                box-shadow: 0 0 60px -20px var(--brand-glow);
+            }
+        }
+
+        /* HEADER */
+        header { padding: 30px 24px 10px; text-align: center; }
+        .logo { font-size: 12px; font-weight: 800; letter-spacing: 2px; color: var(--brand); text-transform: uppercase; margin-bottom: 8px; display: inline-flex; align-items: center; gap: 6px; background: var(--brand-dim); padding: 6px 12px; border-radius: 20px; }
+        h1 { margin: 10px 0 5px; font-size: 26px; font-weight: 900; line-height: 1.1; }
+        h1 span { color: var(--brand); }
+        .subtitle { color: var(--text-muted); font-size: 14px; }
+
+        main { flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+
+        /* DEVISES */
+        .tabs { display: flex; background: var(--bg-card); padding: 4px; border-radius: 12px; border: 1px solid var(--border); width: fit-content; margin: 0 auto; }
+        .tab-btn {
+            background: transparent; border: none; color: var(--text-muted); padding: 8px 16px;
+            font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 8px; transition: 0.2s;
+        }
+        .tab-btn.active { background: var(--brand); color: #020617; box-shadow: 0 4px 12px var(--brand-glow); }
+
+        /* INPUT MONNAIE */
+        .money-group { text-align: center; position: relative; padding: 10px 0; }
+        .label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; margin-bottom: 10px; display: block; }
+        
+        .input-wrapper { display: flex; align-items: center; justify-content: center; gap: 5px; }
+        
+        input[type="number"] {
+            background: transparent; border: none; border-bottom: 2px solid var(--border);
+            font-size: 42px; font-weight: 900; color: white; text-align: center; width: 220px;
+            padding: 5px; outline: none; transition: 0.3s; font-family: 'Segoe UI', sans-serif;
+        }
+        input[type="number"]:focus { border-color: var(--brand); }
+        .curr-symbol { font-size: 24px; font-weight: 700; color: var(--brand); opacity: 0.8; }
+
+        /* SLIDER TEMPOREL (Custom) */
+        .slider-group { padding: 0 10px; text-align: center; }
+        
+        .time-display {
+            font-size: 14px; font-weight: 800; color: var(--brand);
+            background: var(--brand-dim); padding: 6px 16px; border-radius: 20px;
+            display: inline-block; margin-bottom: 12px; border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        input[type="range"] {
+            width: 100%; -webkit-appearance: none; background: transparent; cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%; height: 8px; background: var(--border); border-radius: 4px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 24px; width: 24px; border-radius: 50%;
+            background: var(--brand); margin-top: -8px; box-shadow: 0 0 15px var(--brand-glow);
+            border: 3px solid #020617; transition: transform 0.1s;
+        }
+        input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.2); }
+        
+        .range-labels { display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; font-weight: 600; color: var(--text-muted); }
+
+        /* RESULTAT CARD */
+        .projection-card {
+            background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
+            border: 1px solid var(--border); border-radius: 20px; padding: 24px;
+            position: relative; overflow: hidden;
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.5);
+            margin-top: 10px;
+        }
+        
+        .grid-bg {
+            position: absolute; inset: 0; opacity: 0.05;
+            background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
+            background-size: 20px 20px; pointer-events: none;
+        }
+
+        .row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; position: relative; z-index: 2; }
+        
+        .col-loss { text-align: left; opacity: 0.6; transform: scale(0.9); transform-origin: left bottom; }
+        .col-loss .lbl { color: var(--loss); font-size: 10px; font-weight: 700; text-transform: uppercase; }
+        .col-loss .val { font-size: 18px; font-weight: 700; color: var(--text-muted); text-decoration: line-through; }
+
+        .col-win { text-align: right; }
+        .col-win .lbl { color: var(--brand); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+        .col-win .val { font-size: 32px; font-weight: 900; color: white; text-shadow: 0 0 20px var(--brand-glow); display: block; margin-top: 4px; }
+
+        /* Graphique Barres */
+        .chart-area {
+            height: 60px; display: flex; align-items: flex-end; justify-content: space-between; gap: 4px;
+            margin-top: 10px; position: relative; z-index: 2; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+        }
+        .bar {
+            flex: 1; background: var(--border); border-radius: 4px 4px 0 0;
+            transition: height 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s;
+        }
+        .bar.growth { background: linear-gradient(to top, var(--brand), #34d399); box-shadow: 0 0 10px var(--brand-glow); }
+        
+        .profit-badge {
+            background: var(--brand); color: #020617; font-weight: 800; font-size: 14px;
+            padding: 12px; border-radius: 12px; text-align: center; margin-top: 20px;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            position: relative; z-index: 2; box-shadow: 0 10px 20px var(--brand-glow);
+        }
+
+        /* BOUTON D'ACTION */
+        .cta-btn {
+            background: white; color: #020617; border: none; padding: 18px; border-radius: 16px;
+            font-size: 16px; font-weight: 800; width: 100%; cursor: pointer; text-decoration: none;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            transition: transform 0.2s; margin-top: auto;
+        }
+        .cta-btn:active { transform: scale(0.98); }
+        .cta-btn:hover { background: #f8fafc; box-shadow: 0 0 30px rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body>
+
+    <div class="app-shell">
+        <header>
+            <div class="logo">
+                <i data-lucide="zap" size="14"></i> Simulateur Cote 1000
+            </div>
+            <h1>Simulateur <span>VIP</span></h1>
+            <div class="subtitle">Projection de gains long terme.</div>
+        </header>
+
+        <main>
+            <!-- 1. DEVISE -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="setCurrency('XOF', this)">FCFA</button>
+                <button class="tab-btn" onclick="setCurrency('EUR', this)">EUR</button>
+                <button class="tab-btn" onclick="setCurrency('USD', this)">USD</button>
+            </div>
+
+            <!-- 2. MISE INITIALE -->
+            <div class="money-group">
+                <span class="label">Ta mise par coupon :</span>
+                <div class="input-wrapper">
+                    <input type="number" id="startAmount" value="2000" oninput="calculate()">
+                    <span class="curr-symbol" id="symDisplay">F</span>
+                </div>
+            </div>
+
+            <!-- 3. SLIDER TEMPOREL PROGRESSIF -->
+            <div class="slider-group">
+                <div class="time-display" id="timeLabel">1 Semaine</div>
+                <input type="range" id="timeSlider" min="0" max="8" step="1" value="2" oninput="calculate()">
+                <div class="range-labels">
+                    <span>Jour</span>
+                    <span>Semaine</span>
+                    <span>Mois</span>
+                    <span>Année</span>
+                </div>
+            </div>
+
+            <!-- 4. CARTE DE RÉSULTAT -->
+            <div class="projection-card">
+                <div class="grid-bg"></div>
+                
+                <div class="row">
+                    <div class="col-loss">
+                        <div class="lbl">SANS LE VIP</div>
+                        <div class="val" id="valLoss">2 000</div>
+                        <div style="font-size:10px; color:#ef4444; margin-top:2px;">(Capital dormant)</div>
+                    </div>
+                    <div class="col-win">
+                        <div class="lbl"><i data-lucide="trending-up" size="12"></i> GAIN POTENTIEL</div>
+                        <div class="val" id="valWin">2 000 000</div>
+                    </div>
+                </div>
+
+                <div class="chart-area" id="chart">
+                    <!-- Barres générées en JS -->
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+
+                <div class="profit-badge">
+                    <i data-lucide="wallet" size="18"></i>
+                    <span id="profitText">+1 998 000 F NET</span>
+                </div>
+            </div>
+
+            <!-- BOUTON TELEGRAM -->
+            <a href="https://t.me/roi_deaurho?text=Bonjour%20boss%20je%20suis%20pr%C3%AAt%20a%20rejoindre%20votre%20vip%2C%20comment%20int%C3%A9gr%C3%A9%20svp" target="_blank" class="cta-btn">
+                COMMENCER MAINTENANT
+                <i data-lucide="send" size="20"></i>
+            </a>
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        let currency = 'XOF';
+        let symbol = 'F';
+        
+        // CONFIGURATION DES PALIERS TEMPORELS
+        // On suppose 1 Cote @1000 gagnée par semaine en moyenne pour le calcul "Saison"
+        // Pour les petites durées (Jours), on suppose qu'il tente 1 coupon.
+        const timeSteps = [
+            { label: "1 Jour", factor: 1000 },       // 1 Coupon
+            { label: "3 Jours", factor: 1000 },      // 1 Coupon
+            { label: "1 Semaine", factor: 1000 },    // 1 Coupon
+            { label: "2 Semaines", factor: 2000 },   // 2 Coupons
+            { label: "1 Mois", factor: 4000 },       // 4 Coupons
+            { label: "3 Mois", factor: 12000 },      // 12 Coupons
+            { label: "6 Mois", factor: 24000 },      // 24 Coupons
+            { label: "1 An", factor: 50000 },        // 50 Coupons (Saison)
+            { label: "2 Ans", factor: 100000 }       // 100 Coupons
+        ];
+
+        function setCurrency(c, btn) {
+            currency = c;
+            if(c === 'XOF') symbol = 'F';
+            if(c === 'EUR') symbol = '€';
+            if(c === 'USD') symbol = '$';
+
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const input = document.getElementById('startAmount');
+            if(c === 'XOF') input.value = 2000;
+            else input.value = 10;
+
+            calculate();
+        }
+
+        function calculate() {
+            const start = parseFloat(document.getElementById('startAmount').value) || 0;
+            const sliderIndex = parseInt(document.getElementById('timeSlider').value);
+            
+            // Récupérer le palier actuel
+            const step = timeSteps[sliderIndex];
+            
+            // Mise à jour de l'affichage du temps
+            document.getElementById('timeLabel').innerText = step.label;
+            document.getElementById('symDisplay').innerText = symbol;
+
+            // CALCUL : MISE * FACTEUR (Basé sur Cote 1000 * Nb Coupons)
+            let endAmount = start * step.factor;
+            let profit = endAmount - start;
+
+            let sStart, sEnd, sProfit;
+
+            if (currency === 'XOF') {
+                sStart = Math.floor(start).toLocaleString('fr-FR') + " " + symbol;
+                sEnd = Math.floor(endAmount).toLocaleString('fr-FR') + " " + symbol;
+                sProfit = "+" + Math.floor(profit).toLocaleString('fr-FR') + " " + symbol;
+            } else {
+                sStart = start.toFixed(2) + symbol;
+                sEnd = endAmount.toFixed(2) + symbol;
+                sProfit = "+" + profit.toFixed(2) + symbol;
+            }
+
+            document.getElementById('valLoss').innerText = sStart;
+            document.getElementById('valWin').innerText = sEnd;
+            document.getElementById('profitText').innerText = sProfit + " NET";
+
+            updateChart(sliderIndex);
+        }
+
+        function updateChart(index) {
+            const bars = document.querySelectorAll('.bar');
+            const totalSteps = timeSteps.length;
+            
+            // Animation graphique
+            // Plus on avance dans le temps, plus les barres sont hautes
+            
+            // Facteur de base (0.1 à 1.0)
+            let intensity = (index + 1) / totalSteps;
+
+            bars.forEach((bar, i) => {
+                bar.classList.remove('growth');
+                
+                // Hauteur progressive
+                let h = (i + 1) * 10 * intensity;
+                h += Math.random() * 15; // Variation
+                
+                if(h > 100) h = 100;
+                if(h < 5) h = 5;
+
+                bar.style.height = h + "%";
+
+                setTimeout(() => {
+                    bar.classList.add('growth');
+                }, i * 40);
+            });
+        }
+
+        // Init
+        calculate();
+
+    </script>
+</body>
+</html>
